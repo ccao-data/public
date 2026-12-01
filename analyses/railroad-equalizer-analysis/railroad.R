@@ -435,7 +435,7 @@ ggplot() +
     legend.position = "right"
   )
 
-# Function to create class parcel maps of select muncipalities
+# Function to create class parcel maps of select municipalities
 
 get_top_muni_map <- function(agency_num,
                              muni_name,
