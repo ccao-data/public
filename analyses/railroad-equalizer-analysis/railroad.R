@@ -1,5 +1,3 @@
-# See issue https://github.com/ccao-data/enterprise-intelligence/issues/193
-
 ##### Setup #####
 
 library(DBI)
