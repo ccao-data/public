@@ -99,7 +99,7 @@ tax_codes <- dbGetQuery(
 )
 
 # Since we only need to use tax codes to pull PINs and TIFs within
-# municipalities we will query tax codes that are within muni taxing agencies
+# alities we will query tax codes that are within muni taxing agencies
 muni_tax_codes <- dbGetQuery(
   ptaxsim_db_conn,
   glue_sql("
@@ -140,7 +140,7 @@ agencies_eav_rr_ct <- agencies_eav_rr %>%
 
 ##### Calculate tax bills at PIN level with new base #####
 
-# Pull PINs that are within a municipality by specifying tax codes
+# Pull PINs that are within a ality by specifying tax codes
 pins <- dbGetQuery(
   ptaxsim_db_conn,
   glue_sql("
@@ -187,7 +187,7 @@ tax_bills_ct <- tax_bill(2023, unique(pins$pin), agency_dt = agency_dt_ct) %>%
   summarise(final_tax_ct = sum(final_tax))
 
 # Join actual and counterfactual bills, counterfactual tax code rates, and
-# tax code to municipality crosswalk to ID municipality of each PIN
+# tax code to ality crosswalk to ID ality of each PIN
 tax_bills_by_muni <- tax_bills %>%
   left_join(tax_bills_ct, by = c("pin", "tax_code", "class")) %>%
   rename(tax_code_num = tax_code) %>%
@@ -224,7 +224,7 @@ in_tif <- rr_pins %>%
   unique() %>%
   mutate(in_tif = 1)
 
-# Join RR PINs and TIF binary to muni tax codes to be added to municipal summary
+# Join RR PINs and TIF binary to muni tax codes to be added to al summary
 rr_pins_tifs <- rr_pins %>%
   rename(tax_code_num = tax_code) %>%
   left_join(muni_tax_codes, by = "tax_code_num") %>%
@@ -236,7 +236,7 @@ rr_pins_tifs <- rr_pins %>%
   ) %>%
   mutate(share_rr_pin_in_tif = round(rr_pin_in_tif_count / rr_pin_count, 4))
 
-# Create summary stats at municipal agency level
+# Create summary stats at al agency level
 muni_summary <- tax_bills_by_muni %>%
   group_by(agency_name, agency_num) %>%
   summarise(
@@ -284,7 +284,7 @@ muni_summary <- tax_bills_by_muni %>%
 
 # Look into cumulative tax savings for residential pins in the top 5 muni
 top_five_all_pins <- tax_bills_by_muni %>%
-  filter(tax_municipality_num %in% top_five_muni$agency_num) %>%
+  filter(tax_ality_num %in% top_five_muni$agency_num) %>%
   filter(major_class_code == "2")
 
 top_five_all_pins <- top_five_all_pins %>%
@@ -305,11 +305,11 @@ export <- muni_summary %>%
   ) %>%
   arrange(-desc(tax_bill_diff_2)) %>%
   select(
-    `Municipal Taxing Agency` = agency_name.x,
+    `al Taxing Agency` = agency_name.x,
     `Total TY2023 EAV (Actual)` = ag_eav_og,
-    `Municipal TY2023 RR EAV (Actual)` = ag_rr_eav_og,
+    `al TY2023 RR EAV (Actual)` = ag_rr_eav_og,
     `RR Proportion of EAV` = perc_rr_eav,
-    `Municipal Counterfactual RR EAV` = ag_rr_eav_ct,
+    `al Counterfactual RR EAV` = ag_rr_eav_ct,
     `Total Counterfactual EAV` = ag_eav_ct,
     `Counterfactual EAV Increase ($)` = eav_change,
     `Counterfactual EAV Increase (%)` = perc_eav_change,
@@ -329,13 +329,13 @@ export <- muni_summary %>%
 # Create workbook
 export %>%
   openxlsx::write.xlsx(
-    "data/output/RR_Counterfactual.xlsx",
-    sheetName = "Municipalities",
+    "data/output/railroad-output.xlsx",
+    sheetName = "alities",
     asTable = TRUE
   )
 
 # Load workbook for styling
-wb <- loadWorkbook("./data/output/RR_Counterfactual.xlsx")
+wb <- loadWorkbook("./data/output/railroad-output.xlsx")
 
 # Create column styles
 style_price <- createStyle(numFmt = "$#,##0")
@@ -371,7 +371,7 @@ setColWidths(wb, sheet = 1, cols = 1, widths = "auto")
 setRowHeights(wb, sheet = 1, rows = 1, heights = 30, wrap = TRUE)
 
 # Overwrite workbook
-saveWorkbook(wb, "data/output/RR_Counterfactual.xlsx", overwrite = TRUE)
+saveWorkbook(wb, "data/output/railroad-output.xlsx", overwrite = TRUE)
 
 ##### Maps for the summary report #####
 
@@ -386,7 +386,7 @@ rr_pins_geo <- lookup_pin10_geometry(2023, rr_pins$pin10,
 ) %>%
   st_as_sf(wkt = "geometry", crs = 4326)
 
-# Isolate municipalities with the greatest impact to res. tax bills
+# Isolate alities with the greatest impact to res. tax bills
 
 top_five_muni <- muni_summary %>%
   slice_max(order_by = -tax_bill_diff_2, n = 5) %>%
@@ -413,7 +413,7 @@ cook_cnty_shp <- st_read(paste0(
 ), quiet = TRUE)
 
 
-# Plot Cook County railroad parcels and top five municipalities
+# Plot Cook County railroad parcels and top five alities
 
 ggplot() +
   annotation_map_tile(type = "cartolight", zoomin = 0) +
@@ -435,11 +435,11 @@ ggplot() +
     legend.position = "right"
   )
 
-# Function to create class parcel maps of select muncipalities
+# Function to create class parcel maps of select municipalities
 
 get_top_muni_map <- function(agency_num,
                              muni_name,
-                             tax_municipality_num,
+                             tax_ality_num,
                              class.x,
                              class.y,
                              pin,
@@ -447,7 +447,7 @@ get_top_muni_map <- function(agency_num,
                              major_class,
                              AGENCY_DESC,
                              major_class_fct) {
-  tc_ehc <- taxing_municipality %>% # nolint
+  tc_ehc <- taxing_ality %>% # nolint
     filter(tax_municipality_num == agency_num)
 
   pins_ehc <- DBI::dbGetQuery(
