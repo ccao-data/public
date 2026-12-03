@@ -1,2 +1,2 @@
-[[codespell]]
-skip = "*.csv,*.pdf"
+[codespell]
+skip = *.csv,*.pdf
