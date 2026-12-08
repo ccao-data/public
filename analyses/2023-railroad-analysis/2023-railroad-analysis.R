@@ -23,7 +23,11 @@ library(tidyr)
 
 input_path <- "data/input/railroad_eav_by_agency_clerk.csv"
 
-# Setup PTAXSIM DB connection
+# Setup PTAXSIM DB connection.
+# This database file is not kept under version control. See these docs for
+# instructions showing how to download it (make sure to adjust the year to
+# "2023" in all file paths):
+# https://github.com/ccao-data/ptaxsim/#database-installation
 ptaxsim_db_conn <- DBI::dbConnect(
   RSQLite::SQLite(),
   "./ptaxsim-2023.0.0.db"
