@@ -1,12 +1,12 @@
 repos:
   - repo: https://github.com/sqlfluff/sqlfluff
-    rev: 3.4.0
+    rev: 5e6c6e8b3ad21f038c1b5c6233f09b55a990140b # 4.6.1
     hooks:
       - id: sqlfluff-lint
       - id: sqlfluff-fix
 
   - repo: https://github.com/igorshubovych/markdownlint-cli
-    rev: v0.49.0
+    rev: bf6d1792b8bc7f6cc93f10cc27735a4cb0c38e47 # v0.50.1
     hooks:
       - id: markdownlint
       - id: markdownlint-fix
